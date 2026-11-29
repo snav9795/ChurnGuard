@@ -7,10 +7,19 @@ name = "churnguard"
 version = "0.1.0"
 description = "Reproducible telco churn analysis and prediction"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "joblib==1.5.3",
+    "matplotlib==3.10.9",
+    "numpy==2.3.4",
+    "pandas==3.0.2",
+    "scikit-learn==1.8.0",
+    "scipy==1.17.1",
+]
 
 [project.scripts]
 churnguard-acquire = "churnguard.data.acquire:main"
+churnguard-train = "churnguard.training.checkpoint:main"
+churnguard-evaluate = "churnguard.evaluation.holdout:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

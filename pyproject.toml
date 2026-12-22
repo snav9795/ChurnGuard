@@ -16,10 +16,20 @@ dependencies = [
     "scipy==1.17.1",
 ]
 
+[project.optional-dependencies]
+final = [
+    "imbalanced-learn==0.14.1",
+    "shap==0.51.0",
+    "streamlit==1.58.0",
+    "xgboost==3.2.0",
+]
+notebooks = ["ipykernel==7.2.0", "nbclient==0.10.4", "nbformat==5.10.4"]
+
 [project.scripts]
 churnguard-acquire = "churnguard.data.acquire:main"
 churnguard-train = "churnguard.training.checkpoint:main"
 churnguard-evaluate = "churnguard.evaluation.holdout:main"
+churnguard-final = "churnguard.training.final:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

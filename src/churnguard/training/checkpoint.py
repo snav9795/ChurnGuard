@@ -36,13 +36,18 @@ def make_splits(target) -> tuple[np.ndarray, np.ndarray, list[np.ndarray]]:
     return train, holdout, folds
 
 
-def cross_validate(model: Pipeline, features, target, folds) -> tuple[np.ndarray, list[float]]:
+def cross_validate(model: Pipeline, features, target, folds, *, fit=None) -> tuple[np.ndarray, list[float]]:
     probabilities = np.empty(len(target))
     fold_scores = []
     rows = np.arange(len(target))
     for valid in folds:
-        fit = np.setdiff1d(rows, valid)
-        estimator = clone(model).fit(features.iloc[fit], target.iloc[fit])
+        fit_rows = np.setdiff1d(rows, valid)
+        estimator = clone(model)
+        fit_features, fit_target = features.iloc[fit_rows], target.iloc[fit_rows]
+        if fit is None:
+            estimator.fit(fit_features, fit_target)
+        else:
+            fit(estimator, fit_features, fit_target)
         predictions = estimator.predict_proba(features.iloc[valid])[:, 1]
         probabilities[valid] = predictions
         fold_scores.append(float(roc_auc_score(target.iloc[valid], predictions)))

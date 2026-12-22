@@ -36,3 +36,33 @@ Training preserves existing runs. For a repeat use `churnguard-train
 --output-dir models/repeat` and `churnguard-evaluate --training-dir models/repeat
 --output reports/checkpoint/repeat.json`. Data, models and report outputs are
 generated locally.
+
+## Run the final comparison and dashboard
+
+From the repository root in PowerShell, use Python 3.12.10:
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install ".[final,notebooks]"
+.venv/Scripts/churnguard-acquire.exe
+.venv/Scripts/churnguard-final.exe
+.venv/Scripts/python.exe -m streamlit run app/dashboard.py
+```
+
+The final command trains logistic regression, Random Forest and XGBoost. It
+compares unweighted, balanced sample weights and SMOTENC variants on the same
+five training folds. For each family it freezes the settings and validation F1
+cutoff before scoring the previously used checkpoint holdout. The dashboard
+serves the tree family selected by mean validation ROC-AUC.
+
+The new output directory `models/final` contains the fitted models, split
+indices, EDA plots, processed training features and matching labels, and
+`results.json`. For a repeat, supply `--output-dir models/final-repeat` and set
+`CHURNGUARD_MODEL_DIR` to that directory before launching the dashboard. Only
+use artifacts built by a trusted training run.
+
+Run the notebooks from the repository root using the installed environment.
+The EDA notebook reads the final data and split. Model Development reads the
+saved comparison, checks the split and uses the scoring code on example rows.
+Run `.venv/Scripts/python.exe -m unittest discover -s tests/integration` after
+training to check model and explanation consistency.

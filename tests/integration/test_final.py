@@ -23,6 +23,23 @@ class FinalReleaseTests(unittest.TestCase):
         cls.features, cls.target = features_and_target(frame)
         cls.holdout = verify_partitions(cls.manifest, len(frame))
 
+    def test_retention_capacity(self):
+        from churnguard.evaluation.retention import cumulative_hits, retention_curves
+
+        curves = retention_curves(self.directory, self.manifest, self.features, self.target)
+        capacities = [0, 100, 200, 300, 400, 500, 1409]
+        expected = {
+            "logistic_regression": [0, 73, 144, 198, 235, 270, 374],
+            "random_forest": [0, 82, 141, 198, 238, 279, 374],
+            "xgboost": [0, 81, 144, 199, 242, 278, 374],
+        }
+        for name, counts in expected.items():
+            self.assertEqual(curves.loc[capacities, name].tolist(), counts)
+            self.assertTrue(curves[name].diff().dropna().isin([0, 1]).all())
+        self.assertAlmostEqual(curves["random"].iat[-1], 374)
+        self.assertAlmostEqual(144 / curves["random"].iat[200], 2.71, places=2)
+        np.testing.assert_array_equal(cumulative_hits([0.2, 0.7, 0.7], [1, 0, 1]), [0, 0, 1, 2])
+
     def test_frozen_models_reproduce_holdout(self):
         from churnguard.scoring import load_model
 

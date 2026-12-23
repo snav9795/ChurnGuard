@@ -6,6 +6,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from retention import show_retention
+
 from churnguard.data.dataset import features_and_target, load_dataset
 from churnguard.features.preprocess import CATEGORICAL, NUMERIC
 from churnguard.scoring import LABELS, explain, load_manifest, load_model, score
@@ -53,10 +55,10 @@ def load_assets(model_dir, data_dir, build):
     frame, digest = load_dataset(data_dir)
     if digest != manifest["dataset_sha256"]:
         raise ValueError("Dataset does not match the model release.")
-    features, _ = features_and_target(frame)
+    features, target = features_and_target(frame)
     family = manifest["dashboard_model"]
     pipeline = load_model(model_dir, family, manifest)
-    return manifest, features, pipeline
+    return manifest, features, target, pipeline
 
 
 @st.cache_data
@@ -66,7 +68,7 @@ def global_importance(_pipeline, family, _sample, build):
 
 
 try:
-    manifest, features, pipeline = load_assets(
+    manifest, features, target, pipeline = load_assets(
         directory, raw_dir, (directory / "results.json").stat().st_mtime_ns
     )
 except (OSError, ValueError) as error:
@@ -80,7 +82,7 @@ training = features.iloc[manifest["train_rows"]]
 example = training.loc[training["TotalCharges"].notna()].iloc[0]
 st.html(f"""
 <div class="brand"><div class="wordmark">Churn<span>Guard</span></div>
-<div class="model">{LABELS[family]} &nbsp; / &nbsp; Review cutoff {cutoff:.1%}</div></div>
+<div class="model">Customer scoring &middot; {LABELS[family]} &nbsp; / &nbsp; Cutoff {cutoff:.1%}</div></div>
 """)
 
 
@@ -117,8 +119,8 @@ def customer_input(name):
     return st.selectbox(field_label(name), options, index=options.index(example[name]))
 
 
-single, batch, comparison, interpretation = st.tabs(
-    ["Score customer", "Score CSV", "Compare models", "Global explanations"]
+single, retention, batch, comparison, interpretation = st.tabs(
+    ["Score customer", "Retention Simulator", "Score CSV", "Compare models", "Global explanations"]
 )
 with single:
     profile, results = st.columns([1, 1.08], gap="large")
@@ -160,6 +162,9 @@ with single:
         st.caption(f"Green lowers the score. Orange raises it. SHAP values in {scale}.")
         bars(values.iloc[0].loc[ranked], signed=True)
         st.caption(f"Eight largest contributions shown. The full calculation starts at {base[0]:.3f}.")
+
+with retention:
+    show_retention(directory, manifest, features, target)
 
 with batch:
     st.subheader("Score a customer list")

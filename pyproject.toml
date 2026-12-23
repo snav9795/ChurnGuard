@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 final = [
+    "altair==6.4.0",
     "imbalanced-learn==0.14.1",
     "shap==0.51.0",
     "streamlit==1.58.0",
